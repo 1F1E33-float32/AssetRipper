@@ -10,7 +10,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<ProjectReference Include="..\AssetRipper.AssemblyDumper\AssetRipper.AssemblyDumper.csproj" />
+		<ProjectReference Include="..\..\Source\AssetRipper.IO.Files\AssetRipper.IO.Files.csproj" />
 	</ItemGroup>
 
 </Project>

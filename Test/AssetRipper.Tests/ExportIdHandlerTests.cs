@@ -20,6 +20,7 @@ public class ExportIdHandlerTests
 		await Assert.ThrowsAsync<ArgumentException>(() => Task.Run(() => ExportIdHandler.GetMainExportID(classID, value)));
 	}
 
+#if DEBUG
 	[Test]
 	public async Task GetMainExportID_ValueGreaterThan100000_DebugAssertFails()
 	{
@@ -30,6 +31,7 @@ public class ExportIdHandlerTests
 		// Act & Assert
 		await Assert.ThrowsAsync<Exception>(() => Task.Run(() => ExportIdHandler.GetMainExportID(MockObject.Create(classID), value)));
 	}
+#endif
 
 	[Test]
 	public async Task GetMainExportID_ValueLessThan100000_ReturnValue()
@@ -104,9 +106,8 @@ public class ExportIdHandlerTests
 
 	private sealed class MockObject : UnityObjectBase
 	{
-		public MockObject(AssetInfo assetInfo) : base(assetInfo)
-		{
-		}
+		public MockObject(AssetInfo assetInfo)
+			: base(assetInfo) { }
 
 		public static MockObject Create(int classID, UnityVersion version)
 		{

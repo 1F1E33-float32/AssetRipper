@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<OutputType>Exe</OutputType>
+		<IsPackable>false</IsPackable>
+		<IsAotCompatible>false</IsAotCompatible>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="TUnit" Version="1.78.0" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\Source\Plugins\AssetRipper.GamePlugins.HYG\AssetRipper.GamePlugins.HYG.csproj" />
+		<ProjectReference Include="..\..\Source\AssetRipper.CLI\AssetRipper.CLI.csproj" />
+		<ProjectReference Include="..\..\Source\AssetRipper.GUI.Avalonia\AssetRipper.GUI.Avalonia.csproj" />
+		<ProjectReference Include="..\..\Source\AssetRipper.Export.PrimaryContent\AssetRipper.Export.PrimaryContent.csproj" />
+		<ProjectReference Include="..\..\Source\AssetRipper.Export.UnityProjects\AssetRipper.Export.UnityProjects.csproj" />
+		<ProjectReference Include="..\UnityEngine\UnityEngine.csproj" />
+	</ItemGroup>
+</Project>

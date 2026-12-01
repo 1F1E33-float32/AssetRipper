@@ -29,7 +29,13 @@ public class MountedPathIndexTests
 			BrowserFolderBuilder.BuildChildren(root.Single(static item => item.Name == "assets")).Single()
 		);
 		await Assert.That(shared.Count).IsEqualTo(2);
-		await Assert.That(shared.All(static item => item is { Kind: BrowserItemKind.MountedAsset, Target: MountedAsset, Name: "item.txt" })).IsTrue();
+		await Assert
+			.That(
+				shared.All(static item =>
+					item is { Kind: BrowserItemKind.MountedAsset, Target: MountedAsset, Name: "item.txt", ClassName: "TextAsset", Meta: "TextAsset" }
+				)
+			)
+			.IsTrue();
 		await Assert.That(shared.Select(static item => ((MountedAsset)item.Target).Source.Archive).Distinct().Count()).IsEqualTo(2);
 		await Assert.That(root.Any(static item => item.Kind == BrowserItemKind.MountedArchive)).IsFalse();
 		await Assert.That(first.Releases + second.Releases).IsEqualTo(2);
@@ -46,9 +52,12 @@ public class MountedPathIndexTests
 		List<PathIndexProgress> reports = [];
 		List<BrowserItem> root = MountedPathIndex.Build(session, reports.Add, CancellationToken.None);
 		List<BrowserItem> assets = BrowserFolderBuilder.BuildChildren(root.Single(static item => item.Name == "assets"));
-		MountedAsset alias = (MountedAsset)assets.Single(static item => item.Name == "alias.txt").Target;
+		BrowserItem aliasItem = assets.Single(static item => item.Name == "alias.txt");
+		MountedAsset alias = (MountedAsset)aliasItem.Target;
 		await Assert.That(ReferenceEquals(alias.Source.Archive, target)).IsTrue();
 		await Assert.That(alias.PathId).IsEqualTo(2);
+		await Assert.That(aliasItem.ClassName).IsEqualTo("TextAsset");
+		await Assert.That(aliasItem.Meta).IsEqualTo("TextAsset");
 		await Assert.That(reports[^1].Failed).IsEqualTo(1);
 		await Assert.That(reports[^1].Completed).IsEqualTo(3);
 	}

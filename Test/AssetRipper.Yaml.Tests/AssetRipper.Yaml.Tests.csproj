@@ -10,7 +10,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<ProjectReference Include="..\AssetRipper.Numerics\AssetRipper.Numerics.csproj" />
+		<ProjectReference Include="..\..\Source\AssetRipper.Yaml\AssetRipper.Yaml.csproj" />
 	</ItemGroup>
 
 </Project>

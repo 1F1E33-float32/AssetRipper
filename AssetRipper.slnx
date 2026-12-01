@@ -64,6 +64,7 @@
   <Folder Name="/Source/Plugins/">
     <Project Path="Source/Plugins/AssetRipper.GamePlugins.ABC/AssetRipper.GamePlugins.ABC.csproj" />
     <Project Path="Source/Plugins/AssetRipper.GamePlugins.AzurPromilia/AssetRipper.GamePlugins.AzurPromilia.csproj" />
+    <Project Path="Source/Plugins/AssetRipper.GamePlugins.HYG/AssetRipper.GamePlugins.HYG.csproj" />
   </Folder>
   <Folder Name="/Source/AssetRipper.Il2CppInspector/">
     <Project Path="Source/AssetRipper.Il2CppInspector/AssetRipper.Il2CppInspector.csproj" />
@@ -72,15 +73,24 @@
     <Project Path="Source/AssetRipper.Il2CppInspector/Common/VersionedSerialization/AssetRipper.Il2CppInspector.VersionedSerialization.csproj" />
     <Project Path="Source/AssetRipper.Il2CppInspector/Common/VersionedSerialization.Generator/AssetRipper.Il2CppInspector.VersionedSerialization.Generator.csproj" />
   </Folder>
+  <Folder Name="/Test/">
+    <Project Path="Test/AssetRipper.AssemblyDumper.Tests/AssetRipper.AssemblyDumper.Tests.csproj" />
+    <Project Path="Test/AssetRipper.Assets.Tests/AssetRipper.Assets.Tests.csproj" />
+    <Project Path="Test/AssetRipper.IO.Files.Tests/AssetRipper.IO.Files.Tests.csproj" />
+    <Project Path="Test/AssetRipper.Numerics.Tests/AssetRipper.Numerics.Tests.csproj" />
+    <Project Path="Test/AssetRipper.SerializationLogic.Tests/AssetRipper.SerializationLogic.Tests.csproj" />
+    <Project Path="Test/AssetRipper.Tests/AssetRipper.Tests.csproj" />
+    <Project Path="Test/AssetRipper.Yaml.Tests/AssetRipper.Yaml.Tests.csproj" />
+    <Project Path="Test/UnityEngine/UnityEngine.csproj" />
+  </Folder>
   <Project Path="Source/AssetRipper.AssemblyDumper.Downloader/AssetRipper.AssemblyDumper.Downloader.csproj" />
   <Project Path="Source/AssetRipper.AssemblyDumper.NativeEnumExtractor/AssetRipper.AssemblyDumper.NativeEnumExtractor.csproj" />
   <Project Path="Source/AssetRipper.AssemblyDumper.NuGetFixer/AssetRipper.AssemblyDumper.NuGetFixer.csproj" />
   <Project Path="Source/AssetRipper.AssemblyDumper.Recompiler/AssetRipper.AssemblyDumper.Recompiler.csproj" />
-  <Project Path="Source/AssetRipper.AssemblyDumper.Tests/AssetRipper.AssemblyDumper.Tests.csproj" />
   <Project Path="Source/AssetRipper.AssemblyDumper.Utils/AssetRipper.AssemblyDumper.Utils.csproj" />
   <Project Path="Source/AssetRipper.AssemblyDumper/AssetRipper.AssemblyDumper.csproj" />
-  <Project Path="Source/AssetRipper.Assets.Tests/AssetRipper.Assets.Tests.csproj" />
   <Project Path="Source/AssetRipper.Assets/AssetRipper.Assets.csproj" />
+  <Project Path="Source/AssetRipper.CLI/AssetRipper.CLI.csproj" />
   <Project Path="Source/AssetRipper.Configuration/AssetRipper.Configuration.csproj" />
   <Project Path="Source/AssetRipper.DocExtraction.ConsoleApp/AssetRipper.DocExtraction.ConsoleApp.csproj" />
   <Project Path="Source/AssetRipper.DocExtraction/AssetRipper.DocExtraction.csproj" />
@@ -99,17 +109,13 @@
   <Project Path="Source/AssetRipper.GUI.SourceGenerator/AssetRipper.GUI.SourceGenerator.csproj" />
   <Project Path="Source/AssetRipper.Import/AssetRipper.Import.csproj" />
   <Project Path="Source/AssetRipper.IO.Files.SourceGenerator/AssetRipper.IO.Files.SourceGenerator.csproj" />
-  <Project Path="Source/AssetRipper.IO.Files.Tests/AssetRipper.IO.Files.Tests.csproj" />
   <Project Path="Source/AssetRipper.IO.Files/AssetRipper.IO.Files.csproj" />
-  <Project Path="Source/AssetRipper.Numerics.Tests/AssetRipper.Numerics.Tests.csproj" />
   <Project Path="Source/AssetRipper.Numerics/AssetRipper.Numerics.csproj" />
   <Project Path="Source/AssetRipper.Processing.SourceGenerator/AssetRipper.Processing.SourceGenerator.csproj" />
   <Project Path="Source/AssetRipper.Processing/AssetRipper.Processing.csproj" />
-  <Project Path="Source/AssetRipper.SerializationLogic.Tests/AssetRipper.SerializationLogic.Tests.csproj" />
   <Project Path="Source/AssetRipper.SerializationLogic/AssetRipper.SerializationLogic.csproj" />
   <Project Path="Source/AssetRipper.SourceGenerated.Extensions.SourceGenerator/AssetRipper.SourceGenerated.Extensions.SourceGenerator.csproj" />
   <Project Path="Source/AssetRipper.SourceGenerated.Extensions/AssetRipper.SourceGenerated.Extensions.csproj" />
-  <Project Path="Source/AssetRipper.Tests/AssetRipper.Tests.csproj" />
   <Project Path="Source/AssetRipper.Tools.CabMapGenerator/AssetRipper.Tools.CabMapGenerator.csproj" />
   <Project Path="Source/AssetRipper.Tools.DependenceGrapher/AssetRipper.Tools.DependenceGrapher.csproj" />
   <Project Path="Source/AssetRipper.Tools.FileExtractor/AssetRipper.Tools.FileExtractor.csproj" />
@@ -119,13 +125,17 @@
   <Project Path="Source/AssetRipper.Tools.SystemTester/AssetRipper.Tools.SystemTester.csproj" />
   <Project Path="Source/AssetRipper.Tools.TestCli/AssetRipper.Tools.TestCli.csproj" />
   <Project Path="Source/AssetRipper.Tools.TypeTreeExtractor/AssetRipper.Tools.TypeTreeExtractor.csproj" />
-  <Project Path="Source/AssetRipper.Yaml.Tests/AssetRipper.Yaml.Tests.csproj" />
   <Project Path="Source/AssetRipper.Yaml/AssetRipper.Yaml.csproj" />
-  <Project Path="Source/UnityEngine/UnityEngine.csproj" />
   <Folder Name="/Source/AssetRipper.Il2CppInspector/Plugins/ABC/">
     <Project Path="Source/AssetRipper.Il2CppInspector/Plugins/ABC_CN_Windows_0.75.2/AssetRipper.Il2CppInspector.Plugin.ABC_CN_Windows_0.75.2.csproj" />
   </Folder>
   <Folder Name="/Source/AssetRipper.Il2CppInspector/Plugins/AzurPromilia/">
     <Project Path="Source/AssetRipper.Il2CppInspector/Plugins/AzurPromilia_xx_Windows_x.x.x/AssetRipper.Il2CppInspector.Plugin.AzurPromilia_xx_Windows_x.x.x.csproj" />
+  </Folder>
+  <Folder Name="/Source/AssetRipper.Il2CppInspector/Plugins/Generic/">
+    <Project Path="Source/AssetRipper.Il2CppInspector/Plugins/Generic_xx_All_x.x.x/AssetRipper.Il2CppInspector.Plugin.Generic_xx_All_x.x.x.csproj" />
+  </Folder>
+  <Folder Name="/Source/AssetRipper.Il2CppInspector/Plugins/HYG/">
+    <Project Path="Source/AssetRipper.Il2CppInspector/Plugins/HYG_CN_Windows_1.0.0/AssetRipper.Il2CppInspector.Plugin.HYG_CN_Windows_1.0.0.csproj" />
   </Folder>
 </Solution>
