@@ -104,8 +104,8 @@ public partial class Il2CppInspector
 			return Metadata.GameAdapter.Usages;
 		}
 
-		// No metadata usages for versions < 19
-		if (Version < MetadataVersions.V190)
+		// Metadata usages were introduced in Unity 5.3.1p1 (version 18).
+		if (Version < MetadataVersions.V180)
 		{
 			return [];
 		}
@@ -329,7 +329,7 @@ public partial class Il2CppInspector
 			}
 		}
 
-		if (Version >= MetadataVersions.V1040)
+		if (Version >= MetadataVersions.V1060)
 		{
 			TypeInlineArrays = Metadata.TypeInlineArrays.ToDictionary(x => x.TypeIndex, x => x.Length);
 		}

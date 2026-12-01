@@ -8,8 +8,9 @@ using StringIndex = int;
 [VersionedStruct]
 public partial record struct Il2CppImageDefinition
 {
-	public Int32 NameIndex { get; internal set; }
-	public Int32 AssemblyIndex { get; internal set; }
+	public StringIndex NameIndex { get; internal set; }
+	public AssemblyIndex AssemblyIndex { get; internal set; }
+
 	public TypeDefinitionIndex TypeStart { get; internal set; }
 	public uint TypeCount { get; internal set; }
 
@@ -18,15 +19,33 @@ public partial record struct Il2CppImageDefinition
 
 	[VersionCondition(GreaterThanOrEqual = "24.0")]
 	public uint ExportedTypeCount { get; internal set; }
+
 	public MethodIndex EntryPointIndex { get; internal set; }
 
 	[VersionCondition(GreaterThanOrEqual = "19.0")]
 	public uint Token { get; internal set; }
 
 	[VersionCondition(GreaterThanOrEqual = "24.1")]
-	public Int32 CustomAttributeStart { get; internal set; }
+	public CustomAttributeIndex CustomAttributeStart { get; internal set; }
 
 	[VersionCondition(GreaterThanOrEqual = "24.1")]
 	public uint CustomAttributeCount { get; internal set; }
+
+	[VersionCondition(GreaterThanOrEqual = "108.0")]
+	public uint InvokerIndicesStart { get; internal set; }
+
+	[VersionCondition(GreaterThanOrEqual = "108.0")]
+	public uint RgctxRangesStart { get; internal set; }
+
+	[VersionCondition(GreaterThanOrEqual = "108.0")]
+	public uint RgctxRangesCount { get; internal set; }
+
+	// MetadataDeserialization::DeserializeImageDefinition serializes this offset with the TypeDefinitionIndex width.
+	[VersionCondition(GreaterThanOrEqual = "108.0")]
+	public TypeDefinitionIndex StaticConstructorStart { get; internal set; }
+
+	[VersionCondition(GreaterThanOrEqual = "108.0")]
+	public uint StaticConstructorCount { get; internal set; }
+
 	public readonly bool IsValid => NameIndex != 0;
 }

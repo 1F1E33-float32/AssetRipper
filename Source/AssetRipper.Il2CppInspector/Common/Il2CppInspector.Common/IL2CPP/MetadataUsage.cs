@@ -6,6 +6,7 @@
 	All rights reserved.
 */
 using AssetRipper.Il2CppInspector.Next;
+using AssetRipper.Il2CppInspector.Next.Metadata;
 
 namespace AssetRipper.Il2CppInspector;
 
@@ -38,7 +39,7 @@ public readonly record struct MetadataUsage
 	{
 		uint index;
 		MetadataUsageType usageType;
-		if (package.Version < MetadataVersions.V190)
+		if (package.Version < MetadataVersions.V180)
 		{
 			/* These encoded indices appear only in vtables, and are decoded by IsGenericMethodIndex/GetDecodedMethodIndex */
 			uint isGeneric = encodedIndex & 0x80000000;
@@ -47,15 +48,9 @@ public readonly record struct MetadataUsage
 		}
 		else
 		{
-			/* These encoded indices appear in metadata usages, and are decoded by GetEncodedIndexType/GetDecodedMethodIndex */
-			uint encodedType = encodedIndex & 0xE0000000;
-			usageType = (MetadataUsageType)(encodedType >> 29);
-			index = encodedIndex & 0x1FFFFFFF;
-			// From v27 the bottom bit is set to indicate the usage token hasn't been replaced with a pointer at runtime yet
-			if (package.Version >= MetadataVersions.V270)
-			{
-				index >>= 1;
-			}
+			Il2CppMetadataUsage decoded = Il2CppMetadataUsage.FromValue(package.Version, encodedIndex);
+			usageType = (MetadataUsageType)decoded.Type;
+			index = decoded.Index;
 		}
 
 		return new MetadataUsage(usageType, (int)index, virtualAddress);

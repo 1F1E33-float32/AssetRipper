@@ -5,14 +5,11 @@ namespace AssetRipper.Il2CppInspector.Next.BinaryMetadata;
 [VersionedStruct]
 public partial record struct Il2CppMethodPointer
 {
-	public static readonly Il2CppMethodPointer Null = new();
-
 	[NativeInteger]
 	public ulong Value { get; set; }
 
-	public Il2CppMethodPointer(ulong address) => Value = address;
-
-	public readonly bool IsNull => Value == 0;
+	// A positional record parameter would add a second serialized property alongside Value.
+	public Il2CppMethodPointer(ulong addr) => Value = addr;
 
 	public override readonly string ToString() => $"0x{Value:X}";
 

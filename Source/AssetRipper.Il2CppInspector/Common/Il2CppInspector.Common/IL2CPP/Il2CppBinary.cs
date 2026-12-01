@@ -277,6 +277,10 @@ public abstract partial class Il2CppBinary
 		// Root structures from which we find everything else
 		CodeRegistration = Image.ReadMappedVersionedObject<Il2CppCodeRegistration>(codeRegistration);
 		MetadataRegistration = Image.ReadMappedVersionedObject<Il2CppMetadataRegistration>(metadataRegistration);
+		if (_validatingMetadataVersion)
+		{
+			ValidateRegistrationForVersionDetection();
+		}
 		StatusUpdate($"Analyzing IL2CPP data for {Image.Format}/{Image.Arch} image");
 		// Do basic validatation that MetadataRegistration and CodeRegistration are sane
 		/*
@@ -310,7 +314,7 @@ public abstract partial class Il2CppBinary
 			Modules = [];
 			// In v24.3, windowsRuntimeFactoryTable collides with codeGenModules. So far no samples have had windowsRuntimeFactoryCount > 0;
 			// if this changes we'll have to get smarter about disambiguating these two.
-			if (CodeRegistration.CodeGenModulesCount == 0)
+			if (Image.Version == MetadataVersions.V242 && CodeRegistration.CodeGenModulesCount == 0)
 			{
 				Image.Version = MetadataVersions.V243;
 				CodeRegistration = Image.ReadMappedVersionedObject<Il2CppCodeRegistration>(codeRegistration);
@@ -350,7 +354,15 @@ public abstract partial class Il2CppBinary
 				}
 
 				// Read method invoker pointer indices - one per method
-				if (module.InvokerIndices != 0 && Image.TryMapVATR(module.InvokerIndices, out _))
+				if (Image.Version >= MetadataVersions.V1080)
+				{
+					Il2CppImageDefinition imageDefinition = Metadata.Images.Single(i => Metadata.Strings[i.NameIndex] == name);
+					MethodInvokerIndices.Add(
+						module,
+						Metadata.ReadInvokerIndices(imageDefinition, module.MethodPointerCount, CodeRegistration.InvokerPointersCount)
+					);
+				}
+				else if (module.InvokerIndices != 0 && Image.TryMapVATR(module.InvokerIndices, out _))
 				{
 					try
 					{
@@ -394,6 +406,22 @@ public abstract partial class Il2CppBinary
 
 		// Type references (pointer array)
 		ulong[] typeRefPointers = Image.ReadMappedUWordArray(MetadataRegistration.Types, (int)MetadataRegistration.TypesCount);
+		// Unity 2021.1 adds Il2CppType::valuetype at bit 31 and moves byref/pinned down one bit.
+		// A metadata definition's by-value type is never pinned, so a value type distinguishes 27.2 from 27.1.
+		if (Image.Version == MetadataVersions.V271)
+		{
+			foreach (Il2CppTypeDefinition definition in Metadata.Types)
+			{
+				if (!definition.Bitfield.ValueType)
+					continue;
+				if ((uint)(int)definition.ByValTypeIndex >= typeRefPointers.Length)
+					throw new InvalidDataException("Il2CppTypeDefinition.byvalTypeIndex is outside the registered type table.");
+				uint bits = Image.ReadMappedPrimitive<uint>(typeRefPointers[definition.ByValTypeIndex] + (ulong)Image.Bits / 8);
+				if ((bits & 0x80000000) != 0)
+					Image.Version = MetadataVersions.V272;
+				break;
+			}
+		}
 		TypeReferenceIndicesByAddress = typeRefPointers
 			.Zip(Enumerable.Range(0, typeRefPointers.Length), (a, i) => new { a, i })
 			.ToDictionary(x => x.a, x => x.i);
@@ -468,7 +496,7 @@ public abstract partial class Il2CppBinary
 		// >=21 <=22: ccwMarshalingFunctions
 		// >=22: unresolvedVirtualCallPointers
 		// >=23: interopData
-		if (Image.Version < MetadataVersions.V190)
+		if (Image.Version < MetadataVersions.V180)
 		{
 			VTableMethodReferences = Image.ReadMappedPrimitiveArray<uint>(
 				MetadataRegistration.MethodReferences,
@@ -477,10 +505,13 @@ public abstract partial class Il2CppBinary
 		}
 
 		// Generic type and method specs (open and closed constructed types)
-		MethodSpecs = Image.ReadMappedVersionedObjectArray<Il2CppMethodSpec>(
-			MetadataRegistration.MethodSpecs,
-			(int)MetadataRegistration.MethodSpecsCount
-		);
+		MethodSpecs =
+			Image.Version >= MetadataVersions.V1080
+				? Metadata.ReadMethodSpecs(MetadataRegistration.GenericInstsCount)
+				: Image.ReadMappedVersionedObjectArray<Il2CppMethodSpec>(
+					MetadataRegistration.MethodSpecs,
+					(int)MetadataRegistration.MethodSpecsCount
+				);
 		// Concrete generic class and method signatures
 		GenericInstances = Image.ReadMappedVersionedObjectPointerArray<Il2CppGenericInst>(
 			MetadataRegistration.GenericInsts,
@@ -492,14 +523,21 @@ public abstract partial class Il2CppBinary
 			(int)CodeRegistration.GenericMethodPointersCount
 		);
 		ImmutableArray<Il2CppGenericMethodFunctionsDefinitions> genericMethodTable =
-			Image.ReadMappedVersionedObjectArray<Il2CppGenericMethodFunctionsDefinitions>(
-				MetadataRegistration.GenericMethodTable,
-				(int)MetadataRegistration.GenericMethodTableCount
-			);
+			Image.Version >= MetadataVersions.V1080
+				? Metadata.ReadGenericMethodTable(
+					MethodSpecs.Length,
+					CodeRegistration.GenericMethodPointersCount,
+					CodeRegistration.InvokerPointersCount
+				)
+				: Image.ReadMappedVersionedObjectArray<Il2CppGenericMethodFunctionsDefinitions>(
+					MetadataRegistration.GenericMethodTable,
+					(int)MetadataRegistration.GenericMethodTableCount
+				);
 		foreach (Il2CppGenericMethodFunctionsDefinitions tableEntry in genericMethodTable)
 		{
 			Image.CancellationToken.ThrowIfCancellationRequested();
-			GenericMethodPointers.Add(MethodSpecs[tableEntry.GenericMethodIndex], genericMethodPointers[tableEntry.Indices.MethodIndex]);
+			if (tableEntry.Indices.MethodIndex >= 0)
+				GenericMethodPointers.Add(MethodSpecs[tableEntry.GenericMethodIndex], genericMethodPointers[tableEntry.Indices.MethodIndex]);
 			GenericMethodInvokerIndices.Add(MethodSpecs[tableEntry.GenericMethodIndex], tableEntry.Indices.InvokerIndex);
 		}
 

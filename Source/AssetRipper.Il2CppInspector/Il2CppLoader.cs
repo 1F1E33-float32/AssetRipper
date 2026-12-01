@@ -125,11 +125,20 @@ public static class Il2CppLoader
 				using MemoryStream startupBuffer = new();
 				startupMetadata?.CopyTo(startupBuffer);
 				binary.Position = 0;
-				Il2CppInspector package = plugin.Load(binary, data, startupMetadata is null ? null : startupBuffer.ToArray(), effective, Status);
-				Own(package.Metadata);
-				Own((IDisposable)package.BinaryImage);
+				List<Il2CppInspector> packages = plugin.LoadAll(
+					binary,
+					data,
+					startupMetadata is null ? null : startupBuffer.ToArray(),
+					effective,
+					Status
+				);
 				CompleteStatus();
-				models.Add(new(package, Report));
+				foreach (Il2CppInspector package in packages)
+				{
+					Own(package.Metadata);
+					Own((IDisposable)package.BinaryImage);
+					models.Add(new(package, Report));
+				}
 			}
 			else
 			{

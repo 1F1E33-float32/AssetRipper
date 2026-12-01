@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <RootNamespace>AssetRipper.Il2CppInspector.Plugin.Generic</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../Common/Il2CppInspector.Common/AssetRipper.Il2CppInspector.Core.csproj" />
+  </ItemGroup>
+</Project>

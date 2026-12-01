@@ -44,10 +44,10 @@ public partial class Metadata : BinaryObjectStreamReader
 	public string[] StringLiterals { get; set; } = [];
 	public ImmutableArray<Il2CppInlineArrayLength> TypeInlineArrays { get; set; }
 	public int FieldAndParameterDefaultValueDataOffset =>
-		Version >= MetadataVersions.V380 ? Header.FieldAndParameterDefaultValueData.Offset : Header.FieldAndParameterDefaultValueDataOffset;
+		Version >= MetadataVersions.V390 ? Header.FieldAndParameterDefaultValueData.Offset : Header.FieldAndParameterDefaultValueDataOffset;
 	public int AttributeDataOffset =>
 		GameAdapter is { AttributeDataOffset: >= 0 } adapter ? adapter.AttributeDataOffset
-		: Version >= MetadataVersions.V380 ? Header.AttributeData.Offset
+		: Version >= MetadataVersions.V390 ? Header.AttributeData.Offset
 		: Header.AttributeDataOffset;
 	public Dictionary<int, string> Strings { get; private set; } = [];
 	public Dictionary<int, byte[]> AssemblyPublicKeys { get; private set; } = [];
@@ -84,65 +84,54 @@ public partial class Metadata : BinaryObjectStreamReader
 			throw new InvalidDataException("IL2CPP metadata has an invalid signature.");
 		}
 
-		// Set object versioning for AssetRipper.Il2CppInspector.Bin2Object from metadata version
+		// Set object versioning for Bin2Object from metadata version
 		Version = new StructVersion(Header.Version);
-		if (Version < MetadataVersions.V160 || Version > MetadataVersions.V1060)
+		// Only formats used by final/patch releases are supported.
+		if (Header.Version is not (16 or 18 or 19 or 20 or 21 or 22 or 23 or 24 or 27 or 29 or 31 or 39 or 106 or 107 or 108))
 		{
 			throw new NotSupportedException($"IL2CPP metadata version {Header.Version} is unsupported.");
 		}
 
 		// Rewind and read metadata header with the correct version settings
 		Header = ReadVersionedObject<Il2CppGlobalMetadataHeader>(0);
-		// Setup the proper index sizes for metadata v38+
-		if (Version >= MetadataVersions.V380)
+		// Setup the proper index sizes for metadata v39+
+		if (Version >= MetadataVersions.V390)
 		{
-			static int GetIndexSize(int elementCount)
-			{
-				return elementCount switch
-				{
-					<= byte.MaxValue => sizeof(byte),
-					<= ushort.MaxValue => sizeof(ushort),
-					_ => sizeof(int),
-				};
-			}
-
 			int typeDefinitionIndexSize = GetIndexSize(Header.TypeDefinitions.Count);
 			int genericContainerIndexSize = GetIndexSize(Header.GenericContainers.Count);
 			string tag = $"{TypeDefinitionIndex.TagPrefix}{typeDefinitionIndexSize}_{GenericContainerIndex.TagPrefix}{genericContainerIndexSize}";
-			StructVersion tempVersion = new(Version.Major, Version.Minor, tag);
-			// now we need to derive the size for TypeIndex.
-			// this is normally done through s_Il2CppMetadataRegistration->typesCount, but we don't want to use the binary for this
-			// as we do not have it available at this point.
-			// thankfully, we can just guess the size based off the three available options and the known total size of
-			// a type entry that uses TypeIndex.
-			int actualSize = Header.InterfaceOffsets.SectionSize / Header.InterfaceOffsets.Count;
-			int maxSize = Il2CppInterfaceOffsetPair.StructSize(tempVersion);
-			int typeIndexSize;
-			if (actualSize == maxSize)
-			{
-				typeIndexSize = sizeof(int);
-			}
-			else if (actualSize == maxSize - 2)
-			{
-				typeIndexSize = sizeof(ushort);
-			}
-			else if (actualSize == maxSize - 3)
-			{
-				typeIndexSize = sizeof(byte);
-			}
-			else
-			{
-				throw new InvalidOperationException("Could not determine TypeIndex size based on the metadata header");
-			}
 
-			string? fullTag = $"{tag}_{TypeIndex.TagPrefix}{typeIndexSize}";
-			if (Version >= MetadataVersions.V390)
+			// MetadataDeserialization reads these sections without padding. Interfaces and constraints
+			// contain only TypeIndex values and remain usable when the interface-offset table is empty.
+			// This derives the width without needing Il2CppMetadataRegistration::typesCount from the binary.
+			int typeIndexSize = 0;
+			foreach (
+				(Il2CppSectionMetadata section, int otherBytes) in new[]
+				{
+					(Header.InterfaceOffsets, sizeof(int)),
+					(Header.Interfaces, 0),
+					(Header.GenericParameterConstraints, 0),
+					(Header.Fields, 8),
+				}
+			)
 			{
-				int parameterIndexSize = GetIndexSize(Header.Parameters.Count);
-				fullTag += $"_{ParameterIndex.TagPrefix}{parameterIndexSize}";
+				if (section.Count == 0)
+					continue;
+				if (section.Count < 0 || section.SectionSize < 0 || section.SectionSize % section.Count != 0)
+					throw new InvalidDataException("Metadata TypeIndex section has an invalid size or count.");
+				int size = section.SectionSize / section.Count - otherBytes;
+				if (size is not (1 or 2 or 4) || (typeIndexSize != 0 && typeIndexSize != size))
+					throw new InvalidDataException("Metadata sections disagree on the serialized TypeIndex width; expected 1, 2 or 4 bytes.");
+				typeIndexSize = size;
 			}
+			if (typeIndexSize == 0)
+				throw new InvalidDataException("Cannot determine the serialized TypeIndex width from empty metadata sections.");
 
-			if (Version >= MetadataVersions.V1040)
+			string fullTag = $"{tag}_{TypeIndex.TagPrefix}{typeIndexSize}";
+			int parameterIndexSize = GetIndexSize(Header.Parameters.Count);
+			fullTag += $"_{ParameterIndex.TagPrefix}{parameterIndexSize}";
+
+			if (Version >= MetadataVersions.V1060)
 			{
 				int eventIndexSize = GetIndexSize(Header.Events.Count);
 				int interfacesIndexSize = GetIndexSize(Header.InterfaceOffsets.Count);
@@ -153,16 +142,8 @@ public partial class Metadata : BinaryObjectStreamReader
 					+ $"_{InterfacesIndex.TagPrefix}{interfacesIndexSize}"
 					+ $"_{NestedTypeIndex.TagPrefix}{nestedTypeIndexSize}"
 					+ $"_{PropertyIndex.TagPrefix}{propertyIndexSize}";
-			}
-
-			if (Version >= MetadataVersions.V1050)
-			{
 				int methodIndexSize = GetIndexSize(Header.Methods.Count);
 				fullTag += $"_{MethodIndex.TagPrefix}{methodIndexSize}";
-			}
-
-			if (Version >= MetadataVersions.V1060)
-			{
 				int genericParameterIndexSize = GetIndexSize(Header.GenericParameters.Count);
 				int fieldIndexSize = GetIndexSize(Header.Fields.Count);
 				int defaultValueDataIndex = GetIndexSize(Header.FieldAndParameterDefaultValueData.Count);
@@ -182,7 +163,7 @@ public partial class Metadata : BinaryObjectStreamReader
 		// For metadata v24.0, the header can either be either 0x110 (24.0, 24.1) or 0x108 (24.2) bytes long. Since 'stringLiteralOffset' is the first thing
 		// in the header after the sanity and version fields, and since it will always point directly to the first byte after the end of the header,
 		// we can use this value to determine the actual header length and therefore narrow down the metadata version to 24.0/24.1 or 24.2.
-		int realHeaderLength = Version >= MetadataVersions.V380 ? Header.StringLiterals.Offset : Header.StringLiteralOffset;
+		int realHeaderLength = Version >= MetadataVersions.V390 ? Header.StringLiterals.Offset : Header.StringLiteralOffset;
 		if (realHeaderLength != Sizeof<Il2CppGlobalMetadataHeader>())
 		{
 			if (Version == MetadataVersions.V240)
@@ -219,7 +200,20 @@ public partial class Metadata : BinaryObjectStreamReader
 			}
 		}
 
+		if (Version.Major == 20 && Header.TypeDefinitionsSize % Sizeof<Il2CppTypeDefinition>() != 0)
+			Version = MetadataVersions.V201;
 		Types = ReadMetadataArray<Il2CppTypeDefinition>(Header.TypeDefinitionsOffset, Header.TypeDefinitionsSize, Header.TypeDefinitions);
+		// Unity 5.3.4p1 / 5.4.0b12 inserts ccwFunctionIndex into Il2CppTypeDefinition while still reporting version 20.
+		if (Version.Major == 20 && Version.Minor == 0 && Types.Any(static t => (t.Token & 0xFF000000) != 0x02000000))
+		{
+			Version = MetadataVersions.V201;
+			Types = ReadMetadataArray<Il2CppTypeDefinition>(Header.TypeDefinitionsOffset, Header.TypeDefinitionsSize, Header.TypeDefinitions);
+		}
+		if (
+			Version == MetadataVersions.V201
+			&& (Header.TypeDefinitionsSize % Sizeof<Il2CppTypeDefinition>() != 0 || Types.Any(static t => (t.Token & 0xFF000000) != 0x02000000))
+		)
+			throw new InvalidDataException("Metadata version 20 type definitions have an invalid record size or TypeDef token.");
 		Methods = ReadMetadataArray<Il2CppMethodDefinition>(Header.MethodsOffset, Header.MethodsSize, Header.Methods);
 		Params = ReadMetadataArray<Il2CppParameterDefinition>(Header.ParametersOffset, Header.ParametersSize, Header.Parameters);
 		Fields = ReadMetadataArray<Il2CppFieldDefinition>(Header.FieldsOffset, Header.FieldsSize, Header.Fields);
@@ -253,7 +247,17 @@ public partial class Metadata : BinaryObjectStreamReader
 			Header.InterfaceOffsets
 		);
 		VTableMethodIndices = ReadMetadataPrimitiveArray<uint>(Header.VTableMethodsOffset, Header.VTableMethodsSize, Header.VtableMethods);
-		bool useCompressedAssemblyPublicKeys = Version == MetadataVersions.V242 || Version >= MetadataVersions.V244;
+		// The uint8_t public-key blob replaces escaped strings when hashValueIndex is removed in 24.4.
+		bool useCompressedAssemblyPublicKeys = Version >= MetadataVersions.V244;
+		// Unity 2020.2.0a15-b6 has version 27 tables but still uses the older assembly names and escaped public keys.
+		if (
+			Version == MetadataVersions.V270
+			&& Images.Length > 0
+			&& Header.AssembliesSize == (long)Images.Length * (Sizeof<Il2CppAssemblyDefinition>() + sizeof(int))
+		)
+		{
+			throw new NotSupportedException("Metadata 27 with legacy assembly names belongs to a Unity prerelease and is not supported.");
+		}
 		{
 			// In v24.4 hashValueIndex was removed from Il2CppAssemblyNameDefinition, which is a field in Il2CppAssemblyDefinition
 			// The number of images and assemblies should be the same. If they are not, we deduce that we are using v24.4
@@ -277,7 +281,7 @@ public partial class Metadata : BinaryObjectStreamReader
 			Assemblies = ReadMetadataArray<Il2CppAssemblyDefinition>(Header.AssembliesOffset, Header.AssembliesSize, Header.Assemblies);
 			if (changedAssemblyDefStruct)
 			{
-				Version = MetadataVersions.V241;
+				Version = new(24, 1, MetadataVersions.Tag2018);
 			}
 
 			ParameterDefaultValues = ReadMetadataArray<Il2CppParameterDefaultValue>(
@@ -287,13 +291,13 @@ public partial class Metadata : BinaryObjectStreamReader
 			);
 		}
 
-		if (Version >= MetadataVersions.V190 && Version < MetadataVersions.V270)
+		if (Version >= MetadataVersions.V180 && Version < MetadataVersions.V270)
 		{
 			MetadataUsageLists = ReadMetadataArray<Il2CppMetadataUsageList>(Header.MetadataUsageListsOffset, Header.MetadataUsageListsCount, default);
 			MetadataUsagePairs = ReadMetadataArray<Il2CppMetadataUsagePair>(Header.MetadataUsagePairsOffset, Header.MetadataUsagePairsCount, default);
 		}
 
-		if (Version >= MetadataVersions.V190)
+		if (Version >= MetadataVersions.V180)
 		{
 			FieldRefs = ReadMetadataArray<Il2CppFieldRef>(Header.FieldRefsOffset, Header.FieldRefsSize, Header.FieldRefs);
 		}
@@ -313,14 +317,14 @@ public partial class Metadata : BinaryObjectStreamReader
 			);
 		}
 
-		if (Version >= MetadataVersions.V1040)
+		if (Version >= MetadataVersions.V1060)
 		{
 			TypeInlineArrays = ReadMetadataArray<Il2CppInlineArrayLength>(0, 0, Header.TypeInlineArrays);
 		}
 
 		{
-			int stringOffset = Version >= MetadataVersions.V380 ? Header.Strings.Offset : Header.StringOffset;
-			int stringLength = Version >= MetadataVersions.V380 ? Header.Strings.SectionSize : Header.StringSize;
+			int stringOffset = Version >= MetadataVersions.V390 ? Header.Strings.Offset : Header.StringOffset;
+			int stringLength = Version >= MetadataVersions.V390 ? Header.Strings.SectionSize : Header.StringSize;
 			Position = stringOffset;
 			while (Position < stringOffset + stringLength)
 			{
@@ -335,8 +339,8 @@ public partial class Metadata : BinaryObjectStreamReader
 				Header.StringLiteralSize,
 				Header.StringLiterals
 			);
-			int dataOffset = Version >= MetadataVersions.V380 ? Header.StringLiteralData.Offset : Header.StringLiteralDataOffset;
-			if (Version >= MetadataVersions.V350)
+			int dataOffset = Version >= MetadataVersions.V390 ? Header.StringLiteralData.Offset : Header.StringLiteralDataOffset;
+			if (Version >= MetadataVersions.V390)
 			{
 				string[] literals = new string[stringLiteralList.Length - 1];
 				for (int i = 0; i < literals.Length; i++)
@@ -364,12 +368,14 @@ public partial class Metadata : BinaryObjectStreamReader
 		// These are stored in a special way, so we read them in advance.
 		if (useCompressedAssemblyPublicKeys)
 		{
-			int stringOffset = Version >= MetadataVersions.V380 ? Header.Strings.Offset : Header.StringOffset;
+			int stringOffset = Version >= MetadataVersions.V390 ? Header.Strings.Offset : Header.StringOffset;
 			foreach (Il2CppAssemblyDefinition assembly in Assemblies.Where(x => x.Aname.Flags.HasFlag(AssemblyNameFlags.PublicKey)))
 			{
 				CancellationToken.ThrowIfCancellationRequested();
 				Position = stringOffset + assembly.Aname.PublicKeyIndex;
 				uint length = ReadCompressedUInt32();
+				if (length > Length - Position)
+					throw new InvalidDataException("Metadata assembly public-key length exceeds the metadata file.");
 				AssemblyPublicKeys[assembly.Aname.PublicKeyIndex] = ReadBytes((int)length);
 			}
 		}
@@ -403,7 +409,8 @@ public partial class Metadata : BinaryObjectStreamReader
 				}
 
 				publicKey[publicKeyCurrentIndex++] = publicKeyCurrentByte;
-				AssemblyPublicKeys[assembly.Aname.PublicKeyIndex] = publicKey[..(publicKeyCurrentIndex + 1)];
+				// The first backslash flushed the initial zero accumulator; it is not part of the key.
+				AssemblyPublicKeys[assembly.Aname.PublicKeyIndex] = publicKey[1..publicKeyCurrentIndex];
 			}
 		}
 	}
@@ -411,9 +418,9 @@ public partial class Metadata : BinaryObjectStreamReader
 	public ImmutableArray<T> ReadMetadataPrimitiveArray<T>(int oldOffset, int oldSize, Il2CppSectionMetadata newMetadata)
 		where T : unmanaged
 	{
-		if (Version >= MetadataVersions.V380)
+		if (Version >= MetadataVersions.V390)
 		{
-			Debug.Assert(newMetadata.Count * Unsafe.SizeOf<T>() == newMetadata.SectionSize);
+			ValidateSection(newMetadata, Unsafe.SizeOf<T>(), typeof(T).Name);
 			return ReadPrimitiveArray<T>(newMetadata.Offset, newMetadata.Count);
 		}
 
@@ -423,9 +430,9 @@ public partial class Metadata : BinaryObjectStreamReader
 	public ImmutableArray<T> ReadMetadataArray<T>(int oldOffset, int oldSize, Il2CppSectionMetadata newMetadata)
 		where T : IReadable, new()
 	{
-		if (Version >= MetadataVersions.V380)
+		if (Version >= MetadataVersions.V390)
 		{
-			Debug.Assert(newMetadata.Count * Sizeof<T>() == newMetadata.SectionSize);
+			ValidateSection(newMetadata, Sizeof<T>(), typeof(T).Name);
 			return ReadVersionedObjectArray<T>(newMetadata.Offset, newMetadata.Count);
 		}
 

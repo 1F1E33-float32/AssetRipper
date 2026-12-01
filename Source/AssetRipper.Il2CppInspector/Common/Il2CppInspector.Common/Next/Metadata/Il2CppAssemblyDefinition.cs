@@ -14,14 +14,14 @@ public partial record struct Il2CppAssemblyDefinition
 	public Il2CppAssemblyNameDefinition LegacyAname;
 
 	[FieldOffset(0)]
-	public Int32 ImageIndex;
+	public ImageIndex ImageIndex;
 
 	[FieldOffset(4)]
 	[VersionCondition(GreaterThanOrEqual = "24.1")]
 	public uint Token;
 
 	[FieldOffset(20 + 52)]
-	[VersionCondition(GreaterThanOrEqual = "38.0")]
+	[VersionCondition(GreaterThanOrEqual = "39.0")]
 	public uint ModuleToken;
 
 	[FieldOffset(8)]

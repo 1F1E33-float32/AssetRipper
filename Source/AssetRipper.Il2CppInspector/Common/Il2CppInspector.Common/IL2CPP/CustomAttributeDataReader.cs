@@ -38,7 +38,7 @@ public class CustomAttributeDataReader
 			ctors[i] = new CustomAttributeCtor();
 			uint ctorIndex = _data.ReadUInt32();
 			ctors[i].Ctor =
-				_assembly.Model.Package.Version >= MetadataVersions.V1040
+				_assembly.Model.Package.Version >= MetadataVersions.V1060
 					? _assembly.Model.GetMetadataUsageMethod(MetadataUsage.FromEncodedIndex(_assembly.Model.Package, ctorIndex))
 					: _assembly.Model.MethodsByDefinitionIndex[ctorIndex];
 		}
@@ -138,7 +138,7 @@ public class CustomAttributeDataReader
 		memberIndex = -(memberIndex + 1);
 		uint typeDefIndex = _data.ReadCompressedUInt32();
 		TypeInfo typeInfo =
-			_assembly.Model.Package.Version >= MetadataVersions.V1040
+			_assembly.Model.Package.Version >= MetadataVersions.V1060
 				? _assembly.Model.TypesByReferenceIndex[typeDefIndex]
 				: _assembly.Model.TypesByDefinitionIndex[typeDefIndex];
 		return (typeInfo, memberIndex);

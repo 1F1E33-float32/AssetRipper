@@ -19,7 +19,7 @@ public interface IIndexType<T>
 	private static int GetSizeFromTag(in StructVersion version)
 	{
 		// Fallback to the default for unsupported configurations.
-		if (version < MetadataVersions.V380 || version.Tag == null)
+		if (version < MetadataVersions.V390 || version.Tag == null)
 		{
 			return sizeof(int);
 		}
@@ -38,10 +38,12 @@ public interface IIndexType<T>
 	}
 
 	public static int IndexSize(in StructVersion version = default, in ReaderConfig _ = default) => GetSizeFromTag(version);
+
 	public static int ReadIndex<TReader>(ref Reader<TReader> reader, in StructVersion version = default)
 		where TReader : IReader, allows ref struct
 	{
 		int size = GetSizeFromTag(in version);
+
 		int index;
 		if (size == sizeof(int))
 		{
@@ -55,6 +57,7 @@ public interface IIndexType<T>
 		else
 		{
 			Debug.Assert(size == sizeof(byte));
+
 			byte value = reader.ReadPrimitive<byte>();
 			index = value == byte.MaxValue ? Il2CppMetadataIndex.Invalid : value;
 		}
