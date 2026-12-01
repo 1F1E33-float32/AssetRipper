@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <IsAotCompatible>false</IsAotCompatible>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Shared/Mhy/*.cs" Link="Encryption/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="TypeTrees/release.ttbin" LogicalName="AssetRipper.GamePlugins.HYG.release.ttbin" />
+    <ProjectReference Include="../../AssetRipper.Import/AssetRipper.Import.csproj" />
+    <ProjectReference Include="../../AssetRipper.Il2CppInspector/Plugins/HYG_CN_Windows_1.0.0/AssetRipper.Il2CppInspector.Plugin.HYG_CN_Windows_1.0.0.csproj" />
+  </ItemGroup>
+</Project>

@@ -78,11 +78,7 @@ public sealed class AzurPromiliaGamePlugin : IGameImportPlugin
 			{
 				return new BaseManager(static _ => { });
 			}
-			string metadata = Path.Combine(_root, "AzurPromilia_Data", "il2cpp_data", "Metadata", "global-metadata.dat");
-			if (!File.Exists(metadata))
-			{
-				throw new FileNotFoundException("Azur Promilia global-metadata.dat was not found.", metadata);
-			}
+			string metadata = FindMetadataPath(_root);
 			IL2CppManager manager = new(static _ => { });
 			try
 			{
@@ -94,6 +90,32 @@ public sealed class AzurPromiliaGamePlugin : IGameImportPlugin
 				manager.Dispose();
 				throw;
 			}
+		}
+
+		private static string FindMetadataPath(string root)
+		{
+			string? expectedMetadata = null;
+			foreach (string executable in Directory.EnumerateFiles(root).Order(StringComparer.OrdinalIgnoreCase))
+			{
+				if (!executable.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+				{
+					continue;
+				}
+				string dataDirectory = Path.Combine(root, $"{Path.GetFileNameWithoutExtension(executable)}_Data");
+				if (!Directory.Exists(dataDirectory))
+				{
+					continue;
+				}
+				string metadata = Path.Combine(dataDirectory, "il2cpp_data", "Metadata", "global-metadata.dat");
+				if (File.Exists(metadata))
+				{
+					return metadata;
+				}
+				expectedMetadata ??= metadata;
+			}
+			throw expectedMetadata is not null
+				? new FileNotFoundException("Azur Promilia global-metadata.dat was not found.", expectedMetadata)
+				: new FileNotFoundException($"Azur Promilia global-metadata.dat was not found under '{root}'.");
 		}
 
 		public override void Dispose()
