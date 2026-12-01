@@ -46,21 +46,11 @@ public class UnityFsGameArchive : GameArchive
 			while (bundleStart < stream.Length)
 			{
 				stream.Position = bundleStart;
-				if (ReadString(reader, 16) != "UnityFS")
-				{
-					throw new InvalidDataException($"{Name}: expected UnityFS at 0x{bundleStart:X}.");
-				}
-				int version = ReadInt(reader);
-				if (version is < 6 or > 8)
-				{
-					throw new NotSupportedException($"{Name}: unsupported UnityFS version {version}.");
-				}
-				_ = ReadString(reader, 64);
-				_ = ReadString(reader, 64);
-				long size = ReadLong(reader);
-				int compressedSize = ReadInt(reader);
-				int rawSize = ReadInt(reader);
-				int flags = ReadInt(reader);
+				BundleHeader header = ReadHeader(reader);
+				long size = header.Size;
+				int compressedSize = header.CompressedSize;
+				int rawSize = header.RawSize;
+				int flags = header.Flags;
 				if (
 					size < stream.Position - bundleStart
 					|| size > stream.Length - bundleStart
@@ -88,7 +78,7 @@ public class UnityFsGameArchive : GameArchive
 					cipher = new(_key, _signature, table, signature);
 				}
 				long headerEnd = stream.Position - bundleStart;
-				if (version >= 7)
+				if (header.Version >= 7)
 				{
 					headerEnd = Align(headerEnd);
 				}
@@ -128,7 +118,7 @@ public class UnityFsGameArchive : GameArchive
 					{
 						throw new InvalidDataException($"{Name}: invalid block {i} size, extent or flags.");
 					}
-					if ((blockFlags & 63) is not (0 or 2 or 3))
+					if (!IsSupportedCompression(blockFlags & 63))
 					{
 						throw new NotSupportedException($"{Name}: unsupported block compression {blockFlags & 63}.");
 					}
@@ -257,7 +247,28 @@ public class UnityFsGameArchive : GameArchive
 		}
 	}
 
-	private static byte[] Decode(byte[] packed, int rawSize, int compression)
+	/// <summary>Reads a bundle header, leaving the reader immediately after its fields.</summary>
+	protected virtual BundleHeader ReadHeader(BinaryReader reader)
+	{
+		if (ReadString(reader, 16) != "UnityFS")
+		{
+			throw new InvalidDataException($"{Name}: expected UnityFS signature.");
+		}
+		int version = ReadInt(reader);
+		if (version is < 6 or > 8)
+		{
+			throw new NotSupportedException($"{Name}: unsupported UnityFS version {version}.");
+		}
+		_ = ReadString(reader, 64);
+		_ = ReadString(reader, 64);
+		return new(ReadLong(reader), ReadInt(reader), ReadInt(reader), ReadInt(reader), version);
+	}
+
+	protected readonly record struct BundleHeader(long Size, int CompressedSize, int RawSize, int Flags, int Version);
+
+	protected virtual bool IsSupportedCompression(int compression) => compression is 0 or 2 or 3;
+
+	protected virtual byte[] Decode(byte[] packed, int rawSize, int compression)
 	{
 		if (compression == 0)
 		{

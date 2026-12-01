@@ -275,9 +275,48 @@ public static class TypeTreeSerialization
 		string? resourcePath
 	)
 	{
-		if (sourceField is { } source && (source.ArrayDepth != target.ArrayDepth || source.Type.Type != target.Type.Type))
+		if (sourceField is { } source && source.Type.Type != target.Type.Type)
 		{
-			throw new InvalidDataException($"Cannot project field {target.Name}: {source.Type} to {target.Type}.");
+			// Native layouts can use narrower integer storage than Unity's standard asset model.
+			bool canWiden = (source.Type.Type, target.Type.Type) switch
+			{
+				(PrimitiveType.SByte, PrimitiveType.Short or PrimitiveType.Int or PrimitiveType.Long) => true,
+				(
+					PrimitiveType.Byte,
+					PrimitiveType.Short
+						or PrimitiveType.UShort
+						or PrimitiveType.Int
+						or PrimitiveType.UInt
+						or PrimitiveType.Long
+						or PrimitiveType.ULong
+				) => true,
+				(PrimitiveType.Short, PrimitiveType.Int or PrimitiveType.Long) => true,
+				(PrimitiveType.UShort, PrimitiveType.Int or PrimitiveType.UInt or PrimitiveType.Long or PrimitiveType.ULong) => true,
+				(PrimitiveType.Int, PrimitiveType.Long) => true,
+				(PrimitiveType.UInt, PrimitiveType.Long or PrimitiveType.ULong) => true,
+				_ => false,
+			};
+			if (!canWiden)
+			{
+				throw new InvalidDataException($"Cannot project field {target.Name}: {source.Type} to {target.Type}.");
+			}
+			if (source.ArrayDepth == 0)
+			{
+				value.AsInt64 = source.Type.Type switch
+				{
+					PrimitiveType.SByte => value.AsSByte,
+					PrimitiveType.Byte => value.AsByte,
+					PrimitiveType.Short => value.AsInt16,
+					PrimitiveType.UShort => value.AsUInt16,
+					PrimitiveType.Int => value.AsInt32,
+					PrimitiveType.UInt => value.AsUInt32,
+					_ => throw new InvalidOperationException(),
+				};
+			}
+		}
+		if (sourceField is { } field && field.ArrayDepth != target.ArrayDepth)
+		{
+			throw new InvalidDataException($"Cannot project field {target.Name}: array depth {field.ArrayDepth} to {target.ArrayDepth}.");
 		}
 		if (node.IsString)
 		{
@@ -297,7 +336,7 @@ public static class TypeTreeSerialization
 		{
 			Array? array = value.CValue as Array;
 			writer.Write(array?.Length ?? 0);
-			if (array is byte[] bytes && !node[1].AlignBytes)
+			if (array is byte[] bytes && target.Type.Type == PrimitiveType.Byte && !node[1].AlignBytes)
 			{
 				writer.Write(bytes);
 			}
