@@ -6,7 +6,7 @@ using AssetRipper.Il2CppInspector.Plugins;
 namespace AssetRipper.Il2CppInspector;
 
 /// <summary>Registration, layout groups and binary attachment shared by the MORAX metadata adapters.</summary>
-internal abstract class MoraxAdapter : GameMetadataAdapter
+internal abstract partial class MoraxAdapter : GameMetadataAdapter
 {
 	internal readonly IFileFormatStream Image;
 	private readonly Section[] _executableSections = [];

@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Text;
+using AssetRipper.GamePlugins.Mhy;
 using AssetRipper.Import.GamePlugins;
 using AssetRipper.IO.Files;
 using AssetRipper.IO.Files.SerializedFiles;
@@ -58,7 +59,7 @@ public sealed class AbcArchive : GameArchive
 		byte[] encoded = reader.ReadBytes(compressed);
 		if (encoded.Length != compressed)
 			throw new EndOfStreamException(Name);
-		AbcCipher.Decrypt(encoded);
+		MhyBundleCipher.Decrypt(encoded, MhyBundleCipher.Key);
 		byte[] metadata = new byte[uncompressed];
 		int written = (flags & 63) switch
 		{

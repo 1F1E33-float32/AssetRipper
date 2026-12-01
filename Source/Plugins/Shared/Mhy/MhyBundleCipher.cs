@@ -1,19 +1,25 @@
-namespace AssetRipper.GamePlugins.ABC;
+namespace AssetRipper.GamePlugins.Mhy;
 
-// UnityPlayer 0x181F2B130, 0x181F2B320..0x181F2B960, 0x181F2A680 and 0x181F2ADC0.
+// ABC UnityPlayer 0x181F2B130, 0x181F2B320..0x181F2B960, 0x181F2A680 and 0x181F2ADC0.
+// HYG UnityPlayer RVA 0x21AC0, 0x21CB0..0x222F0, 0x21010 and 0x21540.
+// The header tables are supplied by each plugin; the AES and RC4 stages are shared.
 // The format uses a modified AES substitution, a modified RC4 payload, then three header rounds.
-internal static partial class AbcCipher
+internal static partial class MhyBundleCipher
 {
-	public static void Decrypt(Span<byte> data)
+	public static void Decrypt(Span<byte> data, ReadOnlySpan<byte> key)
 	{
+		if (key.Length < 16)
+		{
+			throw new ArgumentException("MHY encryption requires at least a 16-byte key.", nameof(key));
+		}
 		if (data.Length < 16)
 		{
-			throw new InvalidDataException("ABC encrypted buffer is shorter than its 16-byte seed.");
+			throw new InvalidDataException("MHY encrypted buffer is shorter than its 16-byte seed.");
 		}
 		unchecked
 		{
-			for (int i = 0; i < Key.Length; i++)
-				data[i & 15] ^= Key[i];
+			for (int i = 0; i < key.Length; i++)
+				data[i & 15] ^= key[i];
 			Span<byte> substitution = stackalloc byte[256];
 			for (int i = 0; i < 256; i++)
 				substitution[i] = (byte)(Runtime[i] ^ Aesxor[i]);
@@ -22,7 +28,7 @@ internal static partial class AbcCipher
 			for (int row = 0; row < 4; row++)
 			for (int col = 0; col < 4; col++)
 			{
-				keys[4 * row + col] = Key[4 * col + row];
+				keys[4 * row + col] = key[4 * col + row];
 				state[4 * row + col] = data[4 * col + row];
 			}
 			for (int round = 1; round <= 10; round++)

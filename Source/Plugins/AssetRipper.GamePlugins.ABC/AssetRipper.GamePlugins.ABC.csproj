@@ -4,6 +4,7 @@
 		<IsAotCompatible>false</IsAotCompatible>
 	</PropertyGroup>
 	<ItemGroup>
+		<Compile Include="../Shared/Mhy/*.cs" Link="Encryption/%(Filename)%(Extension)" />
 		<EmbeddedResource Include="TypeTrees/release.ttbin" LogicalName="AssetRipper.GamePlugins.ABC.release.ttbin" />
 		<ProjectReference Include="../../AssetRipper.Import/AssetRipper.Import.csproj" />
 		<ProjectReference Include="../../AssetRipper.Il2CppInspector/Plugins/ABC_CN_Windows_0.75.2/AssetRipper.Il2CppInspector.Plugin.ABC_CN_Windows_0.75.2.csproj" />
