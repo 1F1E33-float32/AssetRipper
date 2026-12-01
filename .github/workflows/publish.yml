@@ -46,6 +46,7 @@ jobs:
           name: AssetRipper_${{ matrix.config.name }}
           path: |
             ./artifacts/publish/${{ matrix.config.executable }}
+            ./artifacts/publish/AssetRipper.CLI*
             ./artifacts/publish/testcli*
             ./artifacts/publish/*.dll
             ./artifacts/publish/*.json
@@ -60,7 +61,7 @@ jobs:
         if: ${{ matrix.config.archive == 'tar' }}
         shell: bash
         working-directory: ./artifacts/publish
-        run: tar cvJf "AssetRipper_${{ matrix.config.name }}.tar.xz" "${{ matrix.config.executable }}" testcli compile_time.txt plugins runtimes $(ls *.{dll,json,so,dylib} 2>/dev/null)
+        run: tar cvJf "AssetRipper_${{ matrix.config.name }}.tar.xz" "${{ matrix.config.executable }}" AssetRipper.CLI testcli compile_time.txt plugins runtimes $(ls *.{dll,json,so,dylib} 2>/dev/null)
       
       - name: Upload Archive (tar)
         if: ${{ matrix.config.archive == 'tar' }}

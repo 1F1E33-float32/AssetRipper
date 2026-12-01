@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>AssetRipper.CLI</AssemblyName>
+    <IsAotCompatible>false</IsAotCompatible>
+    <_GamePluginAdditionalProperties Condition="'$(RuntimeIdentifier)' != ''">RuntimeIdentifier=$(RuntimeIdentifier)</_GamePluginAdditionalProperties>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../AssetRipper.Export.PrimaryContent/AssetRipper.Export.PrimaryContent.csproj" />
+    <ProjectReference Include="../AssetRipper.Export.UnityProjects/AssetRipper.Export.UnityProjects.csproj" />
+    <GamePluginProjects Include="../Plugins/*/*.csproj;../AssetRipper.Il2CppInspector/Plugins/*/*.csproj" />
+    <ProjectReference
+      Include="@(GamePluginProjects)"
+      ReferenceOutputAssembly="false"
+      Private="false"
+      AdditionalProperties="$(_GamePluginAdditionalProperties)"
+    />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="AssetRipper.Tests" />
+  </ItemGroup>
+
+  <Import Project="../AssetRipper.GUI.Free/GamePlugins.targets" />
+
+  <Target Name="GetCliOutput" Returns="@(CliOutput)">
+    <ItemGroup>
+      <CliOutput Include="$(TargetDir)$(TargetName).*" />
+      <CliOutput Include="$(TargetDir)$(TargetName)" Condition="Exists('$(TargetDir)$(TargetName)')" />
+    </ItemGroup>
+  </Target>
+</Project>
