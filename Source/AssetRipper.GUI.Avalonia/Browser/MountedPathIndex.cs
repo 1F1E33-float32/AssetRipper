@@ -40,6 +40,7 @@ internal static class MountedPathIndex
 	{
 		AssetPathTree tree = new();
 		Dictionary<string, List<IndexedEntry>> entriesByName = new(StringComparer.OrdinalIgnoreCase);
+		Dictionary<IndexedEntry, Dictionary<long, int>> classesByEntry = [];
 		List<IndexedEntry> entries = [];
 		List<(IndexedEntry Source, string Dependency, long PathId, string Path)> externalPaths = [];
 		int concurrency = maxDegreeOfParallelism ?? Math.Max(1, Environment.ProcessorCount / 2);
@@ -105,6 +106,10 @@ internal static class MountedPathIndex
 								{
 									builder.Objects.Add(item);
 								}
+							}
+							lock (gate)
+							{
+								classesByEntry[source] = classes;
 							}
 							using GameBundle temporaryBundle = new();
 							SerializedAssetCollection collection = temporaryBundle.AddCollectionFromSerializedFile(
@@ -210,7 +215,12 @@ internal static class MountedPathIndex
 				Logger.Warning(LogCategory.Import, $"Could not resolve resource path {path}: {dependency}, PathID {pathId}.");
 				continue;
 			}
-			AddAsset(target, pathId, 0, path);
+			int classID =
+				classesByEntry.TryGetValue(target, out Dictionary<long, int>? targetClasses)
+				&& targetClasses.TryGetValue(pathId, out int resolvedClassID)
+					? resolvedClassID
+					: 0;
+			AddAsset(target, pathId, classID, path);
 		}
 		foreach (IndexedEntry source in entries)
 		{
@@ -241,6 +251,7 @@ internal static class MountedPathIndex
 			lock (gate)
 			{
 				source.MappedPathIds.Add(pathId);
+				string? className = classID == 0 ? null : ((ClassIDType)classID).ToString();
 				tree.Add(
 					path,
 					new BrowserItem
@@ -250,8 +261,8 @@ internal static class MountedPathIndex
 						Icon = BrowserItem.ClassifyAssetIcon(classID),
 						IsContainer = false,
 						Target = new MountedAsset(source, pathId),
-						ClassName = classID == 0 ? null : ((ClassIDType)classID).ToString(),
-						Meta = source.Archive.Name,
+						ClassName = className,
+						Meta = className ?? "Asset",
 						SecondaryPath = path,
 					}
 				);
